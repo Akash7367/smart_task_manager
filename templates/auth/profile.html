@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2 class="page-title"><i class="fas fa-user-circle"></i> My Profile</h2>
+</div>
+<div class="profile-card">
+  <div class="profile-avatar-large">{{ current_user.username[0].upper() }}</div>
+  <div class="profile-info">
+    <h3>{{ current_user.username }}</h3>
+    <p><i class="fas fa-envelope"></i> {{ current_user.email }}</p>
+    <p><i class="fas fa-calendar-alt"></i> Member since {{ current_user.created_at.strftime('%B %d, %Y') }}</p>
+    <p><i class="fas fa-tasks"></i> {{ current_user.tasks | length }} total tasks</p>
+  </div>
+  <a href="{{ url_for('auth.logout') }}" class="btn btn-danger">
+    <i class="fas fa-sign-out-alt"></i> Logout
+  </a>
+</div>
+{% endblock %}

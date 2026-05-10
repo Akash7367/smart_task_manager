@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+
+  <!-- ── Page Header ──────────────────────────────── -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Good day, <span class="gradient-text">{{ user.username }}</span> 👋</h2>
+      <p class="page-subtitle">Here's what's happening with your tasks today.</p>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('taskModal')">
+      <i class="fas fa-plus"></i> New Task
+    </button>
+  </div>
+
+  <!-- ── Analytics Cards ─────────────────────────── -->
+  <section class="stats-grid" id="statsGrid">
+    <div class="stat-card stat-total" id="statTotal">
+      <div class="stat-icon"><i class="fas fa-layer-group"></i></div>
+      <div class="stat-body">
+        <span class="stat-value" id="statTotalVal">–</span>
+        <span class="stat-label">Total Tasks</span>
+      </div>
+      <div class="stat-bg-icon"><i class="fas fa-layer-group"></i></div>
+    </div>
+    <div class="stat-card stat-completed" id="statCompleted">
+      <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+      <div class="stat-body">
+        <span class="stat-value" id="statCompletedVal">–</span>
+        <span class="stat-label">Completed</span>
+      </div>
+      <div class="stat-bg-icon"><i class="fas fa-check-circle"></i></div>
+    </div>
+    <div class="stat-card stat-pending" id="statPending">
+      <div class="stat-icon"><i class="fas fa-clock"></i></div>
+      <div class="stat-body">
+        <span class="stat-value" id="statPendingVal">–</span>
+        <span class="stat-label">Pending</span>
+      </div>
+      <div class="stat-bg-icon"><i class="fas fa-clock"></i></div>
+    </div>
+    <div class="stat-card stat-progress" id="statProgress">
+      <div class="stat-icon"><i class="fas fa-spinner"></i></div>
+      <div class="stat-body">
+        <span class="stat-value" id="statProgressVal">–</span>
+        <span class="stat-label">In Progress</span>
+      </div>
+      <div class="stat-bg-icon"><i class="fas fa-spinner"></i></div>
+    </div>
+    <div class="stat-card stat-rate" id="statRate">
+      <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+      <div class="stat-body">
+        <span class="stat-value" id="statRateVal">–</span>
+        <span class="stat-label">Completion Rate</span>
+      </div>
+      <div class="stat-bg-icon"><i class="fas fa-chart-line"></i></div>
+    </div>
+    <div class="stat-card stat-overdue" id="statOverdue">
+      <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+      <div class="stat-body">
+        <span class="stat-value" id="statOverdueVal">–</span>
+        <span class="stat-label">Overdue</span>
+      </div>
+      <div class="stat-bg-icon"><i class="fas fa-exclamation-triangle"></i></div>
+    </div>
+  </section>
+
+  <!-- ── Completion Progress Bar ─────────────────── -->
+  <section class="completion-banner">
+    <div class="completion-info">
+      <span>Overall Completion</span>
+      <span class="completion-pct" id="completionPct">0%</span>
+    </div>
+    <div class="completion-bar">
+      <div class="completion-fill" id="completionFill" style="width:0%"></div>
+    </div>
+  </section>
+
+  <!-- ── Main Grid: Tasks + Charts ───────────────── -->
+  <div class="dashboard-grid">
+
+    <!-- Task List Panel -->
+    <section class="panel task-panel">
+      <div class="panel-header">
+        <h3><i class="fas fa-tasks"></i> My Tasks</h3>
+        <div class="panel-controls">
+          <!-- Search -->
+          <div class="search-wrap">
+            <i class="fas fa-search"></i>
+            <input type="text" id="taskSearch" placeholder="Search tasks…" oninput="filterTasks()"/>
+          </div>
+          <!-- Filters -->
+          <select id="filterStatus" class="filter-select" onchange="filterTasks()">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="in_progress">In Progress</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <select id="filterPriority" class="filter-select" onchange="filterTasks()">
+            <option value="">All Priority</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Task Table -->
+      <div class="table-wrap" id="taskTableWrap">
+        <table class="task-table" id="taskTable">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="taskTableBody">
+            <tr><td colspan="5" class="table-loading">
+              <i class="fas fa-spinner fa-spin"></i> Loading tasks…
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Analytics Side Panel -->
+    <aside class="panel analytics-panel">
+      <div class="panel-header">
+        <h3><i class="fas fa-chart-pie"></i> Analytics</h3>
+        <button class="btn-icon" onclick="loadAnalytics()" title="Refresh">
+          <i class="fas fa-sync-alt" id="analyticsRefreshIcon"></i>
+        </button>
+      </div>
+
+      <!-- Donut Chart -->
+      <div class="donut-wrap">
+        <svg class="donut-svg" viewBox="0 0 120 120" id="donutChart">
+          <circle class="donut-bg" cx="60" cy="60" r="45"/>
+          <circle class="donut-seg seg-completed" cx="60" cy="60" r="45"
+                  stroke-dasharray="0 283" stroke-dashoffset="0" id="donutCompleted"/>
+          <circle class="donut-seg seg-pending" cx="60" cy="60" r="45"
+                  stroke-dasharray="0 283" stroke-dashoffset="0" id="donutPending"/>
+          <circle class="donut-seg seg-progress" cx="60" cy="60" r="45"
+                  stroke-dasharray="0 283" stroke-dashoffset="0" id="donutProgress"/>
+          <circle class="donut-seg seg-cancelled" cx="60" cy="60" r="45"
+                  stroke-dasharray="0 283" stroke-dashoffset="0" id="donutCancelled"/>
+          <text x="60" y="56" class="donut-center-val" id="donutCenterVal">0%</text>
+          <text x="60" y="68" class="donut-center-label">Done</text>
+        </svg>
+        <div class="donut-legend">
+          <div class="legend-item"><span class="legend-dot dot-completed"></span> Completed</div>
+          <div class="legend-item"><span class="legend-dot dot-pending"></span> Pending</div>
+          <div class="legend-item"><span class="legend-dot dot-progress"></span> In Progress</div>
+          <div class="legend-item"><span class="legend-dot dot-cancelled"></span> Cancelled</div>
+        </div>
+      </div>
+
+      <!-- Priority bars -->
+      <div class="priority-bars" id="priorityBars">
+        <h4 class="analytics-sub">Priority Breakdown</h4>
+        <div class="pbar-item">
+          <span class="pbar-label"><i class="fas fa-circle prio-critical"></i> Critical</span>
+          <div class="pbar-track"><div class="pbar-fill fill-critical" id="pbarCritical" style="width:0%"></div></div>
+          <span class="pbar-count" id="pcntCritical">0</span>
+        </div>
+        <div class="pbar-item">
+          <span class="pbar-label"><i class="fas fa-circle prio-high"></i> High</span>
+          <div class="pbar-track"><div class="pbar-fill fill-high" id="pbarHigh" style="width:0%"></div></div>
+          <span class="pbar-count" id="pcntHigh">0</span>
+        </div>
+        <div class="pbar-item">
+          <span class="pbar-label"><i class="fas fa-circle prio-medium"></i> Medium</span>
+          <div class="pbar-track"><div class="pbar-fill fill-medium" id="pbarMedium" style="width:0%"></div></div>
+          <span class="pbar-count" id="pcntMedium">0</span>
+        </div>
+        <div class="pbar-item">
+          <span class="pbar-label"><i class="fas fa-circle prio-low"></i> Low</span>
+          <div class="pbar-track"><div class="pbar-fill fill-low" id="pbarLow" style="width:0%"></div></div>
+          <span class="pbar-count" id="pcntLow">0</span>
+        </div>
+      </div>
+
+      <!-- Weekly trend mini-chart -->
+      <div class="trend-section">
+        <h4 class="analytics-sub">Tasks This Week</h4>
+        <div class="trend-bars" id="trendBars"></div>
+        <div class="trend-labels" id="trendLabels"></div>
+      </div>
+
+      <!-- Avg completion time -->
+      <div class="avg-time-box" id="avgTimeBox">
+        <i class="fas fa-stopwatch"></i>
+        <div>
+          <span class="avg-time-val" id="avgTimeVal">–</span>
+          <span class="avg-time-label">Avg completion time</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     ADD / EDIT TASK MODAL
+══════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="taskModal" onclick="closeModalOnOverlay(event,'taskModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle"><i class="fas fa-plus-circle"></i> Add New Task</h3>
+      <button class="modal-close" onclick="closeModal('taskModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editTaskId"/>
+      <div class="form-group">
+        <label for="taskTitle">Title <span class="required">*</span></label>
+        <input type="text" id="taskTitle" class="form-control" placeholder="Task title…" maxlength="200"/>
+      </div>
+      <div class="form-group">
+        <label for="taskDescription">Description</label>
+        <textarea id="taskDescription" class="form-control" rows="3" placeholder="Optional description…"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="taskPriority">Priority</label>
+          <select id="taskPriority" class="form-control">
+            <option value="low">🟢 Low</option>
+            <option value="medium" selected>🟡 Medium</option>
+            <option value="high">🟠 High</option>
+            <option value="critical">🔴 Critical</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="taskStatus">Status</label>
+          <select id="taskStatus" class="form-control">
+            <option value="pending" selected>⏳ Pending</option>
+            <option value="in_progress">🔄 In Progress</option>
+            <option value="completed">✅ Completed</option>
+            <option value="cancelled">❌ Cancelled</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="taskDueDate">Due Date (optional)</label>
+        <input type="datetime-local" id="taskDueDate" class="form-control"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('taskModal')">Cancel</button>
+      <button class="btn btn-primary" id="saveTaskBtn" onclick="saveTask()">
+        <i class="fas fa-save"></i> Save Task
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Delete Confirmation Modal ─────────────────── -->
+<div class="modal-overlay" id="deleteModal" onclick="closeModalOnOverlay(event,'deleteModal')">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3><i class="fas fa-trash-alt"></i> Delete Task</h3>
+      <button class="modal-close" onclick="closeModal('deleteModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p>Are you sure you want to delete <strong id="deleteTaskName"></strong>? This action cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('deleteModal')">Cancel</button>
+      <button class="btn btn-danger" id="confirmDeleteBtn" onclick="confirmDelete()">
+        <i class="fas fa-trash-alt"></i> Delete
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    loadTasks();
+    loadAnalytics();
+  });
+</script>
+{% endblock %}

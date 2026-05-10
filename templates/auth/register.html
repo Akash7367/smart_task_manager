@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+
+    <div class="auth-logo">
+      <div class="auth-logo-icon"><i class="fas fa-bolt"></i></div>
+      <h1 class="auth-logo-text">SmartTask</h1>
+      <p class="auth-logo-sub">Create your free account</p>
+    </div>
+
+    <form id="registerForm" class="auth-form" novalidate>
+      <div class="form-group">
+        <label for="username"><i class="fas fa-user"></i> Username</label>
+        <input type="text" id="username" name="username" class="form-control"
+               placeholder="Choose a username" autocomplete="username" required/>
+        <span class="field-hint">At least 3 characters</span>
+      </div>
+
+      <div class="form-group">
+        <label for="email"><i class="fas fa-envelope"></i> Email</label>
+        <input type="email" id="email" name="email" class="form-control"
+               placeholder="your@email.com" autocomplete="email" required/>
+      </div>
+
+      <div class="form-group">
+        <label for="password"><i class="fas fa-lock"></i> Password</label>
+        <div class="input-group">
+          <input type="password" id="password" name="password" class="form-control"
+                 placeholder="Min. 6 characters" autocomplete="new-password" required/>
+          <button type="button" class="input-eye" onclick="togglePassword('password')">
+            <i class="fas fa-eye" id="password-eye"></i>
+          </button>
+        </div>
+        <!-- Strength bar -->
+        <div class="strength-bar">
+          <div class="strength-fill" id="strengthFill"></div>
+        </div>
+        <span class="strength-label" id="strengthLabel"></span>
+      </div>
+
+      <div class="form-group">
+        <label for="confirm_password"><i class="fas fa-lock"></i> Confirm Password</label>
+        <div class="input-group">
+          <input type="password" id="confirm_password" name="confirm_password" class="form-control"
+                 placeholder="Re-enter your password" required/>
+          <button type="button" class="input-eye" onclick="togglePassword('confirm_password')">
+            <i class="fas fa-eye" id="confirm_password-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full" id="registerBtn">
+        <span class="btn-text"><i class="fas fa-user-plus"></i> Create Account</span>
+        <span class="btn-loader hidden"><i class="fas fa-spinner fa-spin"></i> Creating…</span>
+      </button>
+    </form>
+
+    <div class="auth-error hidden" id="authError"></div>
+
+    <p class="auth-switch">
+      Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>
+    </p>
+  </div>
+
+  <div class="auth-blob blob-1"></div>
+  <div class="auth-blob blob-2"></div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Password strength meter
+  document.getElementById('password').addEventListener('input', function() {
+    const val = this.value;
+    const fill = document.getElementById('strengthFill');
+    const label = document.getElementById('strengthLabel');
+    let strength = 0;
+    if (val.length >= 6) strength++;
+    if (/[A-Z]/.test(val)) strength++;
+    if (/[0-9]/.test(val)) strength++;
+    if (/[^A-Za-z0-9]/.test(val)) strength++;
+    const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+    const classes = ['', 'weak', 'fair', 'good', 'strong'];
+    fill.className = 'strength-fill ' + (classes[strength] || '');
+    fill.style.width = (strength * 25) + '%';
+    label.textContent = labels[strength] || '';
+  });
+
+  document.getElementById('registerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('registerBtn');
+    const errDiv = document.getElementById('authError');
+    const formData = {
+      username: document.getElementById('username').value,
+      email: document.getElementById('email').value,
+      password: document.getElementById('password').value,
+      confirm_password: document.getElementById('confirm_password').value
+    };
+
+    setButtonLoading(btn, true);
+    errDiv.classList.add('hidden');
+
+    try {
+      const res = await fetch('{{ url_for("auth.register") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        showToast('Account created! Redirecting to login…', 'success');
+        setTimeout(() => window.location.href = '{{ url_for("auth.login") }}', 1200);
+      } else {
+        const msgs = data.errors ? data.errors.join('<br>') : data.message;
+        errDiv.innerHTML = msgs;
+        errDiv.classList.remove('hidden');
+      }
+    } catch (err) {
+      errDiv.textContent = 'Network error. Please try again.';
+      errDiv.classList.remove('hidden');
+    } finally {
+      setButtonLoading(btn, false);
+    }
+  });
+</script>
+{% endblock %}
